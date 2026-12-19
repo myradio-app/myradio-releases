@@ -1,0 +1,47 @@
+name: publish-apk
+
+on:
+  workflow_dispatch:
+    inputs:
+      apk_url:
+        description: "Public URL of the APK (direct link or Google Drive link)"
+        required: true
+        type: string
+      tag:
+        description: "Release tag, e.g. v329"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK
+        env:
+          APK_URL: ${{ inputs.apk_url }}
+        run: |
+          set -euo pipefail
+          mkdir -p out
+          case "$APK_URL" in
+            *drive.google.com*|*docs.google.com*)
+              python3 -m pip install --quiet --disable-pip-version-check gdown
+              gdown --fuzzy "$APK_URL" -O out/app.apk
+              ;;
+            *)
+              curl -fL --retry 3 --retry-delay 5 -o out/app.apk "$APK_URL"
+              ;;
+          esac
+          ls -l out/app.apk
+          md5sum out/app.apk
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          NAME="My Radio ${VERSION} (${TAG})"
+          gh release create "$TAG" out/app.apk --latest --title "$NAME" --repo "$GITHUB_REPOSITORY"
