@@ -11,6 +11,10 @@ on:
         description: "Release tag, e.g. v329"
         required: true
         type: string
+      version:
+        description: "App version name, e.g. 7.68.329 (defaults to the tag without v)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -23,9 +27,10 @@ jobs:
         env:
           APK_URL: ${{ inputs.apk_url }}
           TAG: ${{ inputs.tag }}
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          VERSION="${TAG#v}"
+          VERSION="${VERSION_INPUT:-${TAG#v}}"
           OUT="out/MyRadio-${VERSION}.apk"
           mkdir -p out
           case "$APK_URL" in
@@ -43,8 +48,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
+          VERSION_INPUT: ${{ inputs.version }}
         run: |
           set -euo pipefail
-          VERSION="${TAG#v}"
+          VERSION="${VERSION_INPUT:-${TAG#v}}"
           NAME="My Radio ${VERSION} (${TAG})"
           gh release create "$TAG" "out/MyRadio-${VERSION}.apk" --latest --title "$NAME" --repo "$GITHUB_REPOSITORY"
