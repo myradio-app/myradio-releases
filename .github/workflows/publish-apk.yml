@@ -15,6 +15,10 @@ on:
         description: "App version name, e.g. 7.68.329 (defaults to the tag without v)"
         required: false
         type: string
+      notes:
+        description: "Release description text (optional, left empty when blank)"
+        required: false
+        type: string
 
 permissions:
   contents: write
@@ -49,8 +53,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           TAG: ${{ inputs.tag }}
           VERSION_INPUT: ${{ inputs.version }}
+          NOTES: ${{ inputs.notes }}
         run: |
           set -euo pipefail
           VERSION="${VERSION_INPUT:-${TAG#v}}"
           NAME="My Radio ${VERSION} (${TAG})"
-          gh release create "$TAG" "out/MyRadio-${VERSION}.apk" --latest --title "$NAME" --repo "$GITHUB_REPOSITORY"
+          ARGS=("$TAG" "out/MyRadio-${VERSION}.apk" --latest --title "$NAME" --repo "$GITHUB_REPOSITORY")
+          if [ -n "${NOTES}" ]; then ARGS+=(--notes "$NOTES"); fi
+          gh release create "${ARGS[@]}"
